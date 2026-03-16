@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>🚨 डिजिटल हाईवे · SOS सिस्टम</title>
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Leaflet (map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- QR Code -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', 'Inter', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #141e30 0%, #243b55 100%);
+      padding: 12px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* मुख्य SOS कंटेनर */
+    .sos-container {
+      max-width: 480px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 48px;
+      padding: 24px 20px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+      border: 2px solid #ff4d4d;
+    }
+
+    /* हेडर */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .header i {
+      font-size: 2.5rem;
+      color: #ff4d4d;
+      background: #ffeeee;
+      padding: 15px;
+      border-radius: 30px;
+    }
+    .header h1 {
+      font-size: 1.8rem;
+      color: #1a2639;
+    }
+    .header p {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    /* BIG SOS BUTTON */
+    .sos-btn-wrapper {
+      display: flex;
+      justify-content: center;
+      margin: 15px 0 25px;
+    }
+    .sos-btn {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ff5252, #ff1a1a);
+      border: 8px solid #ffcdd2;
+      color: white;
+      font-size: 2.5rem;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 20px 30px rgba(255, 0, 0, 0.4);
+      cursor: pointer;
+      transition: 0.1s;
+    }
+    .sos-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* लोकेशन कार्ड */
+    .location-card {
+      background: #f0f3ff;
+      border-radius: 36px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      border-left: 8px solid #ff4d4d;
+    }
+    .loc-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0;
+    }
+
+    /* सर्विस ग्रिड */
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .service-item {
+      background: #f0f3ff;
+      border-radius: 24px;
+      padding: 15px 5px;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: 0.2s;
+    }
+    .service-item i {
+      font-size: 2rem;
+      color: #ff4d4d;
+    }
+    .service-item span {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 5px;
+    }
+    .service-item:hover {
+      background: #ffe0e0;
+    }
+
+    /* ट्रैफिक स्टेटस */
+    .traffic-status {
+      background: #1a2639;
+      border-radius: 32px;
+      padding: 18px;
+      color: white;
+      margin: 20px 0;
+    }
+    .traffic-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+    }
+
+    /* नजदीकी लोकेशन */
+    .nearby-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .nearby-card {
+      background: #f0f3ff;
+      border-radius: 28px;
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .nearby-card:hover {
+      background: #ffe0e0;
+      transform: translateY(-2px);
+    }
+    .nearby-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 25px;
+      background: #ff4d4d20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: #ff4d4d;
+    }
+
+    /* हॉस्पिटल लिस्ट */
+    .hospital-list {
+      background: #f0f3ff;
+      border-radius: 28px;
+      padding: 15px;
+      margin: 15px 0;
+    }
+    .hospital-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+    .hospital-item:last-child {
+      border-bottom: none;
+    }
+
+    /* पेमेंट सेक्शन */
+    .payment-section {
+      background: #f0f3ff;
+      border-radius: 32px;
+      padding: 18px;
+      margin: 20px 0;
+    }
+    .pay-options {
+      display: flex;
+      gap: 15px;
+      margin: 15px 0;
+    }
+    .pay-btn {
+      flex: 1;
+      background: white;
+      border: 2px solid #ff4d4d;
+      border-radius: 60px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .pay-btn.active {
+      background: #ff4d4d;
+      color: white;
+    }
+
+    /* मैप */
+    #emergencyMap {
+      height: 200px;
+      border-radius: 32px;
+      margin: 20px 0;
+      border: 4px solid #ff4d4d;
+    }
+
+    /* मैसेज बॉक्स (सिर्फ SOS के लिए) */
+    .message-box {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ff4d4d;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 60px;
+      box-shadow: 0 10px 30px rgba(255,0,0,0.3);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      font-weight: 500;
+      border: 3px solid white;
+    }
+    .message-box.show {
+      display: flex;
+      animation: slideDown 0.3s;
+    }
+    @keyframes slideDown {
+      from { transform: translate(-50%, -100px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+
+    /* बटन */
+    .emergency-btn {
+      background: #ff4d4d;
+      color: white;
+      border: none;
+      width: 100%;
+      padding: 18px;
+      border-radius: 60px;
+      font-weight: 600;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      margin: 10px 0;
+    }
+    .hidden { display: none; }
+
+    /* सर्विस रिस्पॉन्स */
+    .service-response {
+      background: #e8f5e9;
+      border-radius: 28px;
+      padding: 15px;
+      margin: 10px 0;
+      border-left: 8px solid #4caf50;
+    }
+  </style>
+</head>
+<body>
+  <!-- मैसेज डिस्प्ले (सिर्फ SOS के लिए) -->
+  <div id="messageBox" class="message-box">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span id="messageText">🚨 SOS अलर्ट भेजा गया!</span>
+  </div>
+
+  <div class="sos-container">
+    <!-- हेडर -->
+    <div class="header">
+      <i class="fas fa-tower-broadcast"></i>
+      <div>
+        <h1>डिजिटल हाईवे</h1>
+        <p>SOS इमरजेंसी · NH-44</p>
+      </div>
+    </div>
+
+    <!-- BIG SOS BUTTON (सिर्फ इस पर मैसेज) -->
+    <div class="sos-btn-wrapper">
+      <div class="sos-btn" id="sosBigBtn">
+        <i class="fas fa-exclamation-triangle"></i>
+        SOS
+        <small>Emergency</small>
+      </div>
+    </div>
+
+    <!-- लोकेशन और स्टेटस -->
+    <div class="location-card">
+      <div class="loc-row">
+        <i class="fas fa-map-pin" style="color:#ff4d4d;"></i>
+        <span id="currentLocation">लोकेशन लोड हो रहा...</span>
+      </div>
+      <div class="loc-row">
+        <i class="fas fa-ambulance"></i>
+        <span>नजदीकी हॉस्पिटल: <strong id="nearestHospital">सिविल अस्पताल (1.2km)</strong></span>
+      </div>
+    </div>
+
+    <!-- सर्विस ग्रिड (4 सर्विस) -->
+    <div class="service-grid">
+      <div class="service-item" id="droneService">
+        <i class="fas fa-helicopter"></i>
+        <span>ड्रोन</span>
+      </div>
+      <div class="service-item" id="fuelService">
+        <i class="fas fa-gas-pump"></i>
+        <span>फ्यूल</span>
+      </div>
+      <div class="service-item" id="chargingService">
+        <i class="fas fa-bolt"></i>
+        <span>चार्जिंग</span>
+      </div>
+      <div class="service-item" id="foodService">
+        <i class="fas fa-utensils"></i>
+        <span>फूड</span>
+      </div>
+    </div>
+
+    <!-- सर्विस रिस्पॉन्स एरिया (यहाँ दिखेगा हर सर्विस का रिस्पॉन्स) -->
+    <div id="serviceResponseArea" class="service-response">
+      <i class="fas fa-info-circle"></i> कृपया कोई सर्विस सेलेक्ट करें
+    </div>
+
+    <!-- ट्रैफिक स्टेटस -->
+    <div class="traffic-status">
+      <h3><i class="fas fa-traffic-light"></i> ट्रैफिक स्टेटस</h3>
+      <div class="traffic-row">
+        <span>घनत्व</span>
+        <span><span id="trafficDensity">74</span>%</span>
+      </div>
+      <div class="traffic-row">
+        <span>स्पीड</span>
+        <span><span id="avgSpeed">42</span> km/h</span>
+      </div>
+      <div class="traffic-row">
+        <span>रिस्क</span>
+        <span id="accidentRisk">निम्न</span>
+      </div>
+    </div>
+
+    <!-- हॉस्पिटल लिस्ट (सभी हॉस्पिटल) -->
+    <h3>🏥 नजदीकी हॉस्पिटल</h3>
+    <div class="hospital-list" id="hospitalList">
+      <div class="hospital-item" data-hospital="सिविल अस्पताल">
+        <i class="fas fa-hospital" style="color:#ff4d4d;"></i>
+        <div>
+          <strong>सिविल अस्पताल</strong><br>
+          <small>1.2 km · 24x7 इमरजेंसी</small>
+        </div>
+      </div>
+      <div class="hospital-item" data-hospital="एम्स">
+        <i class="fas fa-hospital" style="color:#ff4d4d;"></i>
+        <div>
+          <strong>एम्स हॉस्पिटल</strong><br>
+          <small>2.8 km · ट्रॉमा सेंटर</small>
+        </div>
+      </div>
+      <div class="hospital-item" data-hospital="जिला अस्पताल">
+        <i class="fas fa-hospital" style="color:#ff4d4d;"></i>
+        <div>
+          <strong>जिला अस्पताल</strong><br>
+          <small>1.8 km · जनरल वार्ड</small>
+        </div>
+      </div>
+      <div class="hospital-item" data-hospital="प्राइवेट हॉस्पिटल">
+        <i class="fas fa-hospital" style="color:#ff4d4d;"></i>
+        <div>
+          <strong>सिटी केयर</strong><br>
+          <small>2.1 km · प्राइवेट</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- नजदीकी लोकेशन (पुलिस, फूड, चार्जिंग) -->
+    <h3>📍 अन्य सुविधाएं</h3>
+    <div class="nearby-grid">
+      <div class="nearby-card" id="policeStation">
+        <div class="nearby-icon"><i class="fas fa-shield-hal"></i></div>
+        <div><strong>पुलिस</strong><br><small>2.4 km</small></div>
+      </div>
+      <div class="nearby-card" id="foodPlaza">
+        <div class="nearby-icon"><i class="fas fa-utensils"></i></div>
+        <div><strong>फूड प्लाजा</strong><br><small>0.8 km</small></div>
+      </div>
+      <div class="nearby-card" id="chargingStation">
+        <div class="nearby-icon"><i class="fas fa-bolt"></i></div>
+        <div><strong>चार्जिंग</strong><br><small>1.5 km</small></div>
+      </div>
+      <div class="nearby-card" id="fuelStation">
+        <div class="nearby-icon"><i class="fas fa-gas-pump"></i></div>
+        <div><strong>पेट्रोल पंप</strong><br><small>1.2 km</small></div>
+      </div>
+    </div>
+
+    <!-- पेमेंट मेथड -->
+    <div class="payment-section">
+      <h4>💳 पेमेंट मेथड</h4>
+      <div class="pay-options">
+        <div class="pay-btn active" id="qrPayBtn"><i class="fas fa-qrcode"></i> QR पे</div>
+        <div class="pay-btn" id="cashPayBtn"><i class="fas fa-money-bill"></i> कैश</div>
+      </div>
+      <div id="qrContainer">
+        <canvas id="qrCanvas" style="width:160px; height:160px; margin:0 auto; display:block;"></canvas>
+      </div>
+      <div id="cashMessage" class="hidden">
+        <p style="text-align:center;">🧾 कैश ऑन डिलीवरी उपलब्ध</p>
+      </div>
+    </div>
+
+    <!-- मैप -->
+    <div id="emergencyMap"></div>
+
+    <!-- एक्शन बटन -->
+    <button class="emergency-btn" id="requestHelpBtn">
+      <i class="fas fa-hand-paper"></i> तुरंत मदद भेजें
+    </button>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- SOS बटन (सिर्फ इस पर मैसेज) ----------
+      const messageBox = document.getElementById('messageBox');
+      const messageText = document.getElementById('messageText');
+      const sosBtn = document.getElementById('sosBigBtn');
+      
+      sosBtn.addEventListener('click', () => {
+        messageText.innerText = '🚨 SOS अलर्ट भेजा गया! लोकेशन: ' + locationString;
+        messageBox.classList.add('show');
+        setTimeout(() => {
+          messageBox.classList.remove('show');
+        }, 3000);
+      });
+
+      // ---------- जीपीएस लोकेशन ----------
+      let locationString = 'लोड हो रहा...';
+      const locationSpan = document.getElementById('currentLocation');
+      
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            locationString = `${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E`;
+            locationSpan.innerText = locationString;
+          },
+          (err) => {
+            locationString = '29.685°N, 76.990°E';
+            locationSpan.innerText = locationString;
+          }
+        );
+      } else {
+        locationString = '29.685°N, 76.990°E';
+        locationSpan.innerText = locationString;
+      }
+
+      // ---------- सर्विस रिस्पॉन्स एरिया ----------
+      const responseArea = document.getElementById('serviceResponseArea');
+
+      // ड्रोन सर्विस
+      document.getElementById('droneService').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-helicopter" style="color:#ff4d4d;"></i> 🚁 ड्रोन रास्ते में है! 3 मिनट में पहुंचेगा। फर्स्ट एड किट के साथ।';
+      });
+
+      // फ्यूल सर्विस
+      document.getElementById('fuelService').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-gas-pump" style="color:#ff4d4d;"></i> ⛽ फ्यूल डिलीवरी बुक हो गई! पेट्रोल/डीज़ल दोनों उपलब्ध। 10 मिनट में आ रहा है।';
+      });
+
+      // चार्जिंग सर्विस
+      document.getElementById('chargingService').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-bolt" style="color:#ff4d4d;"></i> ⚡ चार्जिंग सर्विस बुक! मोबाइल चार्जिंग, पॉवर बैंक, EV चार्जिंग उपलब्ध।';
+      });
+
+      // फूड सर्विस
+      document.getElementById('foodService').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-utensils" style="color:#ff4d4d;"></i> 🍴 फूड डिलीवरी! खाना, पानी, चाय-कॉफी 15 मिनट में। रेस्टोरेंट से ऑर्डर लिया जा रहा है।';
+      });
+
+      // हॉस्पिटल लिस्ट पर क्लिक
+      document.querySelectorAll('.hospital-item').forEach(item => {
+        item.addEventListener('click', function() {
+          const hospitalName = this.dataset.hospital;
+          responseArea.innerHTML = `<i class="fas fa-hospital" style="color:#ff4d4d;"></i> 🏥 ${hospitalName}: एंबुलेंस बुलाई जा रही है। 5 मिनट में पहुंचेगी।`;
+        });
+      });
+
+      // पुलिस स्टेशन
+      document.getElementById('policeStation').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-shield-hal" style="color:#ff4d4d;"></i> 👮 पुलिस हेल्प: पेट्रोलिंग टीम भेजी जा रही है। 3 मिनट में पहुंचेगी।';
+      });
+
+      // फूड प्लाजा
+      document.getElementById('foodPlaza').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-utensils" style="color:#ff4d4d;"></i> 🍴 फूड प्लाजा: होटल, ढाबा, रेस्टोरेंट खुले हैं। मेन्यू भेजा जा रहा है।';
+      });
+
+      // चार्जिंग स्टेशन
+      document.getElementById('chargingStation').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-bolt" style="color:#ff4d4d;"></i> 🔋 चार्जिंग स्टेशन: सभी स्लॉट खाली हैं। पॉवर बैंक भी उपलब्ध।';
+      });
+
+      // फ्यूल स्टेशन
+      document.getElementById('fuelStation').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-gas-pump" style="color:#ff4d4d;"></i> ⛽ पेट्रोल पंप: पेट्रोल, डीज़ल, CNG उपलब्ध। कीमत: ₹96/लीटर।';
+      });
+
+      // तुरंत मदद बटन
+      document.getElementById('requestHelpBtn').addEventListener('click', () => {
+        responseArea.innerHTML = '<i class="fas fa-hand-paper" style="color:#ff4d4d;"></i> 🆘 इमरजेंसी हेल्प बुलाई जा रही है! सभी सर्विसेज एक्टिवेट हो गईं।';
+      });
+
+      // पेमेंट मेथड
+      const qrPay = document.getElementById('qrPayBtn');
+      const cashPay = document.getElementById('cashPayBtn');
+      const qrContainer = document.getElementById('qrContainer');
+      const cashMessage = document.getElementById('cashMessage');
+
+      qrPay.addEventListener('click', () => {
+        qrPay.classList.add('active');
+        cashPay.classList.remove('active');
+        qrContainer.classList.remove('hidden');
+        cashMessage.classList.add('hidden');
+        responseArea.innerHTML = '<i class="fas fa-qrcode" style="color:#ff4d4d;"></i> 💳 QR पे सेलेक्ट किया। स्कैन करके पेमेंट करें।';
+      });
+
+      cashPay.addEventListener('click', () => {
+        cashPay.classList.add('active');
+        qrPay.classList.remove('active');
+        qrContainer.classList.add('hidden');
+        cashMessage.classList.remove('hidden');
+        responseArea.innerHTML = '<i class="fas fa-money-bill" style="color:#ff4d4d;"></i> 💵 कैश ऑन डिलीवरी सेलेक्ट किया। ड्राइवर को पेमेंट दें।';
+      });
+
+      // ---------- QR कोड जनरेट ----------
+      function generateQR() {
+        let amount = Math.floor(200 + Math.random() * 500);
+        let upiString = `upi://pay?pa=highwaysos@okhdfcbank&pn=SOS Highway&am=${amount}&cu=INR`;
+        QRCode.toCanvas(document.getElementById('qrCanvas'), upiString, { width: 160 }, (err) => {
+          if (err) console.error(err);
+        });
+      }
+      generateQR();
+
+      // ---------- ट्रैफिक स्टेटस ----------
+      const densitySpan = document.getElementById('trafficDensity');
+      const speedSpan = document.getElementById('avgSpeed');
+      const riskSpan = document.getElementById('accidentRisk');
+
+      function updateTraffic() {
+        densitySpan.innerText = Math.floor(30 + Math.random() * 60);
+        speedSpan.innerText = Math.floor(20 + Math.random() * 60);
+        let risks = ['निम्न', 'मध्यम', 'उच्च'];
+        riskSpan.innerText = risks[Math.floor(Math.random() * 3)];
+      }
+      setInterval(updateTraffic, 5000);
+
+      // ---------- मैप ----------
+      let map = L.map('emergencyMap').setView([29.685, 76.990], 14);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+
+      L.marker([29.685, 76.990]).addTo(map).bindPopup('🏥 सिविल अस्पताल');
+      L.marker([29.678, 76.982]).addTo(map).bindPopup('🚁 ड्रोन स्टेशन');
+      L.marker([29.692, 76.975]).addTo(map).bindPopup('⛽ फ्यूल पंप');
+      L.marker([29.670, 76.995]).addTo(map).bindPopup('🍴 फूड प्लाजा');
+      L.marker([29.680, 76.985]).addTo(map).bindPopup('🔋 चार्जिंग');
+      L.marker([29.688, 76.978]).addTo(map).bindPopup('👮 पुलिस');
+    })();
+  </script>
+</body>
+</html>
